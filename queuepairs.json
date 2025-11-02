@@ -9,6 +9,6 @@
     "source": "xadp",
     "sourceQueue": "sbq-old-queue-002",
     "target": "azcore",
-    "targetQueue": "sbq-old-queue-002"
+    "targetQueue": "sbq-new-queue-002"
   }
 ]

@@ -2,19 +2,9 @@
   "definition": {
     "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
     "contentVersion": "1.0.0.0",
-    "parameters": {
-      "SourceQueue": { "type": "String" },
-      "TargetQueue": { "type": "String" },
-      "$connections": { "type": "Object" }
-    },
     "triggers": {
-      "OnMessages_PeekLock": {
+      "When_a_message_is_received_in_a_queue_(peek-lock)": {
         "type": "ApiConnection",
-        "splitOn": "@triggerBody()",
-        "recurrence": {
-          "frequency": "Second",
-          "interval": 1
-        },
         "inputs": {
           "host": {
             "connection": {
@@ -22,20 +12,20 @@
             }
           },
           "method": "get",
-          "path": "/onmessagespeeklock",
+          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('SourceQueue')))}\/messages/head/peek",
           "queries": {
-            "queueName": "@parameters('SourceQueue')",
-            "maximumMessageCount": 100,
-            "isSessionsEnabled": false,
-            "autoDelete": false,
-            "prefetchCount": 0,
-            "requireSessions": false
+            "queueType": "Main",
+            "sessionId": "None"
           }
+        },
+        "recurrence": {
+          "interval": 3,
+          "frequency": "Minute"
         }
       }
     },
     "actions": {
-      "Send_to_Target": {
+      "Send_message": {
         "type": "ApiConnection",
         "inputs": {
           "host": {
@@ -44,41 +34,55 @@
             }
           },
           "method": "post",
-          "path": "/sendmessage",
-          "body": {
-            "queueName": "@parameters('TargetQueue')",
-            "message": {
-              "body": "@triggerBody()?['body']",
-              "contentType": "@triggerBody()?['contentType']",
-              "messageId": "@coalesce(triggerBody()?['messageId'], guid())",
-              "correlationId": "@triggerBody()?['correlationId']",
-              "sessionId": "@triggerBody()?['sessionId']",
-              "label": "@triggerBody()?['label']",
-              "properties": "@triggerBody()?['applicationProperties']"
-            }
-          }
-        },
-        "runAfter": {}
+          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('TargetQueue')))}\/messages",
+          "queries": {
+            "systemProperties": "None"
+          },
+          "body": "@triggerBody()"
+        }
       },
-      "Complete_Source": {
+      "Complete_the_message_in_a_queue": {
         "type": "ApiConnection",
-        "runAfter": { "Send_to_Target": [ "Succeeded" ] },
+        "runAfter": { "Send_message": [ "Succeeded" ] },
         "inputs": {
           "host": {
             "connection": {
               "name": "@parameters('$connections')['servicebus_source']['connectionId']"
             }
           },
-          "method": "post",
-          "path": "/completemessage",
-          "body": {
-            "queueName": "@parameters('SourceQueue')",
-            "lockToken": "@triggerBody()?['lockToken']"
+          "method": "delete",
+          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('SourceQueue')))}\/messages/complete",
+          "queries": {
+            "lockToken": "@triggerBody()?['lockToken']",
+            "queueType": "Main",
+            "sessionId": "@coalesce(triggerBody()?['sessionId'], '')"
           }
         }
       }
     },
-    "outputs": {}
+    "outputs": {},
+    "parameters": {
+      "SourceQueue": { "type": "String" },
+      "TargetQueue": { "type": "String" },
+      "$connections": { "type": "Object", "defaultValue": {} }
+    }
   },
-  "kind": "Stateless"
+  "parameters": {
+    "SourceQueue": { "value": "sbq-old-queue-001" },
+    "TargetQueue": { "value": "sbq-new-queue-001" },
+    "$connections": {
+      "value": {
+        "servicebus_source": {
+          "id": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/providers/Microsoft.Web/locations/westeurope/managedApis/servicebus",
+          "connectionId": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/resourceGroups/azcore/providers/Microsoft.Web/connections/servicebus-xadp",
+          "connectionName": "servicebus-xadp"
+        },
+        "servicebus_target": {
+          "id": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/providers/Microsoft.Web/locations/westeurope/managedApis/servicebus",
+          "connectionId": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/resourceGroups/azcore/providers/Microsoft.Web/connections/servicebus-azcore",
+          "connectionName": "servicebus-azcore"
+        }
+      }
+    }
+  }
 }

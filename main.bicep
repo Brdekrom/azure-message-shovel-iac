@@ -1,12 +1,12 @@
 param subscriptionIds object
 param logicAppSiteName string = 'message-shovel-bicep-result'
 
-
 // SB namespaces + keys (zoals je al had)
-param xadpRgName string = 'xadp-o'
-param xadpNamespaceName string = 'apead-sbns'
-param azcoreRgName string = 'azcore'
-param azcoreNamespaceName string = 'azcorebus'
+var xadpRgName string = 'xadp-o'
+var xadpNamespaceName string = 'apead-sbns'
+var azcoreRgName string = 'azcore'
+var azcoreNamespaceName string = 'azcorebus'
+
 
 // Jouw 100 queues uit file
 var queuePairs object[] = loadJsonContent('queuepairs.json')
@@ -22,7 +22,7 @@ resource azcoreSb 'Microsoft.ServiceBus/namespaces@2024-01-01' existing = {
   scope: resourceGroup(subscriptionIds.azcore, azcoreRgName)
   name: azcoreNamespaceName
 }
-var xadpKeys   = listKeys('${xadpSb.id}/AuthorizationRules/RootManageSharedAccessKey', '2024-01-01')
+var xadpKeys = listKeys('${xadpSb.id}/AuthorizationRules/RootManageSharedAccessKey', '2024-01-01')
 var azcoreKeys = listKeys('${azcoreSb.id}/AuthorizationRules/RootManageSharedAccessKey', '2024-01-01')
 
 resource sbConnXadp 'Microsoft.Web/connections@2016-06-01' = {
@@ -59,35 +59,33 @@ resource sbConnAzcore 'Microsoft.Web/connections@2016-06-01' = {
 // Voor elke queuePair maken we 1 workflow (consumption) die messages van A -> B kopieert
 // Verwacht 'queuepairs.json' items zoals: [{ "source": "queue-a", "target": "queue-b" }, ...]
 @batchSize(10)
-resource replicators 'Microsoft.Logic/workflows@2019-05-01' = [for (pair, i) in queuePairs: {
-  name: '${logicAppSiteName}-${pair.targetQueue}'
-  location: location
-  properties: {
-    state: 'Enabled'
-    // Workflow-definitie (Consumption) – geen preview, gebruikt Service Bus managed connector
-    definition: workflow.definition
-    // Koppelt de twee API-connections aan de workflow
-    parameters: {
-      '$connections': {
-        value: {
-          'servicebus-xadp': {
-            connectionId: sbConnXadp.id
-            connectionName: sbConnXadp.name
-            id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
-          }
-          'servicebus-azcore': {
-            connectionId: sbConnAzcore.id
-            connectionName: sbConnAzcore.name
-            id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+resource replicators 'Microsoft.Logic/workflows@2019-05-01' = [
+  for (pair, i) in queuePairs: {
+    name: '${logicAppSiteName}-${pair.targetQueue}'
+    location: location
+    properties: {
+      state: 'Enabled'
+      // Workflow-definitie (Consumption) – geen preview, gebruikt Service Bus managed connector
+      definition: workflow.definition
+      // Koppelt de twee API-connections aan de workflow
+      parameters: {
+        '$connections': {
+          value: {
+            servicebus_source: {
+              connectionId: sbConnXadp.id
+              connectionName: sbConnXadp.name
+              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+            }
+            servicebus_target: {
+              connectionId: sbConnAzcore.id
+              connectionName: sbConnAzcore.name
+              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+            }
           }
         }
-      }
-      SourceQueue: {
-        value: pair.sourceQueue
-      }
-      TargetQueue: {
-        value: pair.targetQueue
+        SourceQueue: { value: pair.sourceQueue }
+        TargetQueue: { value: pair.targetQueue }
       }
     }
   }
-}]
+]
