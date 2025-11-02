@@ -1,0 +1,84 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "SourceQueue": { "type": "String" },
+      "TargetQueue": { "type": "String" },
+      "$connections": { "type": "Object" }
+    },
+    "triggers": {
+      "OnMessages_PeekLock": {
+        "type": "ApiConnection",
+        "splitOn": "@triggerBody()",
+        "recurrence": {
+          "frequency": "Second",
+          "interval": 1
+        },
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['servicebus_source']['connectionId']"
+            }
+          },
+          "method": "get",
+          "path": "/onmessagespeeklock",
+          "queries": {
+            "queueName": "@parameters('SourceQueue')",
+            "maximumMessageCount": 100,
+            "isSessionsEnabled": false,
+            "autoDelete": false,
+            "prefetchCount": 0,
+            "requireSessions": false
+          }
+        }
+      }
+    },
+    "actions": {
+      "Send_to_Target": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['servicebus_target']['connectionId']"
+            }
+          },
+          "method": "post",
+          "path": "/sendmessage",
+          "body": {
+            "queueName": "@parameters('TargetQueue')",
+            "message": {
+              "body": "@triggerBody()?['body']",
+              "contentType": "@triggerBody()?['contentType']",
+              "messageId": "@coalesce(triggerBody()?['messageId'], guid())",
+              "correlationId": "@triggerBody()?['correlationId']",
+              "sessionId": "@triggerBody()?['sessionId']",
+              "label": "@triggerBody()?['label']",
+              "properties": "@triggerBody()?['applicationProperties']"
+            }
+          }
+        },
+        "runAfter": {}
+      },
+      "Complete_Source": {
+        "type": "ApiConnection",
+        "runAfter": { "Send_to_Target": [ "Succeeded" ] },
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['servicebus_source']['connectionId']"
+            }
+          },
+          "method": "post",
+          "path": "/completemessage",
+          "body": {
+            "queueName": "@parameters('SourceQueue')",
+            "lockToken": "@triggerBody()?['lockToken']"
+          }
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateless"
+}

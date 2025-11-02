@@ -1,0 +1,14 @@
+[
+  {
+    "source": "xadp",
+    "sourceQueue": "sbq-old-queue-001",
+    "target": "azcore",
+    "targetQueue": "sbq-new-queue-001"
+  },
+  {
+    "source": "xadp",
+    "sourceQueue": "sbq-old-queue-002",
+    "target": "azcore",
+    "targetQueue": "sbq-old-queue-002"
+  }
+]
