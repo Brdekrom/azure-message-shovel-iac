@@ -1,0 +1,10 @@
+[
+  {
+    "source": "xadp",
+    "sourceTopic":"documentfeedback-topic",
+    "sourceSubscription": "old-documentFeedback",
+    "target": "azcore",
+    "targetTopic": "sbt-documentservice-feedback"
+  }
+]
+

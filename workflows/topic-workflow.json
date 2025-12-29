@@ -1,0 +1,90 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+       "When_a_message_is_received_in_a_topic_subscription_(peek-lock)": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['servicebus_source']['connectionId']"
+            }
+          },
+          "method": "get",
+          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('SourceSubscription')))}\/subscriptions/@{encodeURIComponent('SourceTopic')}\/messages/head/peek",
+          "queries": {
+            "queueType": "Main",
+            "sessionId": "None"
+          }
+        },
+        "recurrence": {
+          "interval": 3,
+          "frequency": "Minute"
+        }
+      }
+    },
+    "actions": {
+      "Send_message": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['servicebus_target']['connectionId']"
+            }
+          },
+          "method": "post",
+          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('TargetTopic')))}\/messages",
+          "queries": {
+            "systemProperties": "None"
+          },
+          "body": "@triggerBody()"
+        }
+      },
+      "Complete_the_message_in_a_topic_subscription": {
+        "type": "ApiConnection",
+        "runAfter": { "Send_message": [ "Succeeded" ] },
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['servicebus_source']['connectionId']"
+            }
+          },
+          "method": "delete",
+          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('SourceSubscription')))}\/subscriptions/@{encodeURIComponent('SourceTopic')}/messages/complete",
+          "queries": {
+            "lockToken": "@triggerBody()?['lockToken']",
+            "queueType": "Main",
+            "sessionId": "@coalesce(triggerBody()?['sessionId'], '')"
+          }
+        }
+      }
+    },
+    "outputs": {},
+    "parameters": {
+      "SourceTopicName": {"type": "string"},
+      "SourceSubscription": { "type": "String" },
+      "TargetTopic": { "type": "String" },
+      "$connections": { "type": "Object", "defaultValue": {} }
+    }
+  },
+  "parameters": {
+    "SourceTopicName": {"value": "document-feedback-topic"},
+    "SourceSubscription": { "value": "sbq-old-queue-001" },
+    "TargetTopic": { "value": "sbq-new-queue-001" },
+    "$connections": {
+      "value": {
+        "servicebus_source": {
+          "id": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/providers/Microsoft.Web/locations/westeurope/managedApis/servicebus",
+          "connectionId": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/resourceGroups/azcore/providers/Microsoft.Web/connections/servicebus-xadp",
+          "connectionName": "servicebus-xadp"
+        },
+        "servicebus_target": {
+          "id": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/providers/Microsoft.Web/locations/westeurope/managedApis/servicebus",
+          "connectionId": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/resourceGroups/azcore/providers/Microsoft.Web/connections/servicebus-azcore",
+          "connectionName": "servicebus-azcore"
+        }
+      }
+    }
+  }
+}

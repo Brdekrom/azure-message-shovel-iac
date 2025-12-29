@@ -9,7 +9,11 @@ var azcoreNamespaceName string = 'azcorebus'
 
 
 var queuePairs = loadJsonContent('queuepairs.json')
-var workflow = loadJsonContent('workflow.json')
+var queueWorkflow = loadJsonContent('../workflows/queue-workflow.json')
+
+var subscriptionPairs = loadJsonContent('subscriptionpairs.json')
+var topicWorkflow = loadJsonContent('../workflows/topic-workflow.json')
+
 var location = resourceGroup().location
 
 // existing namespaces
@@ -55,14 +59,14 @@ resource sbConnAzcore 'Microsoft.Web/connections@2016-06-01' = {
 // Voor elke queuePair maken we 1 workflow (consumption) die messages van A -> B kopieert
 // Verwacht 'queuepairs.json' items zoals: [{ "source": "queue-a", "target": "queue-b" }, ...]
 @batchSize(10)
-resource replicators 'Microsoft.Logic/workflows@2019-05-01' = [
+resource queuereplicators 'Microsoft.Logic/workflows@2019-05-01' = [
   for (pair, i) in queuePairs: {
     name: '${logicAppSiteName}-${pair.targetQueue}'
     location: location
     properties: {
       state: 'Enabled'
       // Workflow-definitie (Consumption) – geen preview, gebruikt Service Bus managed connector
-      definition: workflow.definition
+      definition: queueWorkflow.definition
       // Koppelt de twee API-connections aan de workflow
       parameters: {
         '$connections': {
@@ -85,3 +89,37 @@ resource replicators 'Microsoft.Logic/workflows@2019-05-01' = [
     }
   }
 ]
+
+@batchSize(10)
+resource topicreplicators 'Microsoft.Logic/workflows@2019-05-01' = [
+  for (pair, i) in subscriptionPairs: {
+    name: '${logicAppSiteName}-${pair.targetTopic}'
+    location: location
+    properties: {
+      state: 'Enabled'
+      // Workflow-definitie (Consumption) – geen preview, gebruikt Service Bus managed connector
+      definition: topicWorkflow.definition
+      // Koppelt de twee API-connections aan de workflow
+      parameters: {
+        '$connections': {
+          value: {
+            servicebus_source: {
+              connectionId: sbConnXadp.id
+              connectionName: sbConnXadp.name
+              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+            }
+            servicebus_target: {
+              connectionId: sbConnAzcore.id
+              connectionName: sbConnAzcore.name
+              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+            }
+          }
+        }
+        SourceTopic: { value: pair.sourceTopic}
+        SourceSubscription: { value: pair.sourceSubscription }
+        TargetTopic: { value: pair.targetTopic }
+      }
+    }
+  }
+]
+
