@@ -30,7 +30,7 @@ resource sbConnXadp 'Microsoft.Web/connections@2016-06-01' = {
   properties: {
     displayName: 'sb-xadp'
     api: {
-      id: resourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+      id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
     }
     parameterValues: {
       connectionString: xadpKeys.primaryConnectionString
@@ -44,7 +44,7 @@ resource sbConnAzcore 'Microsoft.Web/connections@2016-06-01' = {
   properties: {
     displayName: 'sb-azcore'
     api: {
-      id: resourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+      id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
     }
     parameterValues: {
       connectionString: azcoreKeys.primaryConnectionString
@@ -70,12 +70,12 @@ resource replicators 'Microsoft.Logic/workflows@2019-05-01' = [
             servicebus_source: {
               connectionId: sbConnXadp.id
               connectionName: sbConnXadp.name
-              id: resourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
             }
             servicebus_target: {
               connectionId: sbConnAzcore.id
               connectionName: sbConnAzcore.name
-              id: resourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
             }
           }
         }
