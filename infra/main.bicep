@@ -1,7 +1,7 @@
 param subscriptionIds object
 
 // SB namespaces + keys (zoals je al had)
-var logicAppSiteName string = 'message-shovel-bicep-result'
+var logicAppSiteName string = 'ms'
 var xadpRgName string = 'xadp-o'
 var xadpNamespaceName string = 'apead-sbns'
 var azcoreRgName string = 'azcore'
