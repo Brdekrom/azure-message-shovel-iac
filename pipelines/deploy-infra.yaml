@@ -8,6 +8,8 @@ variables:
   # Azure DevOps Service Connection naam (Project settings -> Service connections)
   azureServiceConnection: 'infra-sc'
 
+  stackName: 'message-shovel-stack'
+
   # Deployment basics
   location: 'westeurope'
   resourceGroupName: 'azcore'
