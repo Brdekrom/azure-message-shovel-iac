@@ -26,7 +26,7 @@ stages:
     - checkout: self
 
     - task: AzureCLI@2
-      displayName: "Deploy Bicep (resource group scope)"
+      displayName: "Deploy stack (RG scope)"
       inputs:
         azureSubscription: '$(azureServiceConnection)'
         scriptType: bash
@@ -34,12 +34,18 @@ stages:
         inlineScript: |
           set -euo pipefail
 
-          echo "Deploying: $(bicepFile)"
-          echo "Params:     $(bicepParamFile)"
+          echo "Deploying stack $(stackName)"
+          echo "Template: $(bicepFile)"
+          echo "Params:   $(bicepParamFile)"
 
-          az deployment group create \
-            --name "deploy-$(Build.BuildId)" \
+          # (optioneel) force context naar subscription waar RG zit
+          # az account set --subscription "9a71b543-c36f-4206-b14c-3215599ec0d6"
+
+          az stack group create \
+            --name "$(stackName)" \
             --resource-group "$(resourceGroupName)" \
             --template-file "$(bicepFile)" \
             --parameters "$(bicepParamFile)" \
-            --only-show-errors
+            --action-on-unmanage deleteAll \
+            --deny-settings-mode none \
+            --yes

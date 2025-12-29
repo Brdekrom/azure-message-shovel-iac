@@ -8,9 +8,8 @@ var azcoreRgName string = 'azcore'
 var azcoreNamespaceName string = 'azcorebus'
 
 
-// Jouw 100 queues uit file
-var queuePairs object[] = loadJsonContent('queuepairs.json')
-var workflow = loadJsonContent('./workflow.json')
+var queuePairs = loadJsonContent('queuepairs.json')
+var workflow = loadJsonContent('workflow.json')
 var location = resourceGroup().location
 
 // existing namespaces
@@ -31,11 +30,9 @@ resource sbConnXadp 'Microsoft.Web/connections@2016-06-01' = {
   properties: {
     displayName: 'sb-xadp'
     api: {
-      // Managed API-id voor Service Bus in deze regio (géén preview)
-      id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+      id: resourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
     }
     parameterValues: {
-      // Gebruik primaryConnectionString van je bestaande namespace A
       connectionString: xadpKeys.primaryConnectionString
     }
   }
@@ -47,10 +44,9 @@ resource sbConnAzcore 'Microsoft.Web/connections@2016-06-01' = {
   properties: {
     displayName: 'sb-azcore'
     api: {
-      id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+      id: resourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
     }
     parameterValues: {
-      // Gebruik primaryConnectionString van je bestaande namespace B
       connectionString: azcoreKeys.primaryConnectionString
     }
   }
@@ -74,12 +70,12 @@ resource replicators 'Microsoft.Logic/workflows@2019-05-01' = [
             servicebus_source: {
               connectionId: sbConnXadp.id
               connectionName: sbConnXadp.name
-              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+              id: resourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
             }
             servicebus_target: {
               connectionId: sbConnAzcore.id
               connectionName: sbConnAzcore.name
-              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+              id: resourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
             }
           }
         }
