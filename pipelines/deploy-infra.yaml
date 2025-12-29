@@ -6,7 +6,8 @@ pool:
 
 variables:
   # Azure DevOps Service Connection naam (Project settings -> Service connections)
-  azureServiceConnection: 'infra-sc'
+  azureServiceConnection: '<YOUR_AZURE_SERVICE_CONNECTION_NAME>'
+  subscriptionId: '<YOUR_AZURE_SUBSCRIPTION_ID>'
 
   stackName: 'message-shovel-stack'
 
@@ -41,7 +42,7 @@ stages:
           echo "Params:   $(bicepParamFile)"
 
           # (optioneel) force context naar subscription waar RG zit
-          # az account set --subscription "9a71b543-c36f-4206-b14c-3215599ec0d6"
+          # az account set --subscription "$(subscriptionId)"
 
           az stack group create \
             --name "$(stackName)" \

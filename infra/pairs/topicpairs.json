@@ -1,17 +1,17 @@
 [
   {
-    "source": "xadp",
-    "sourceTopic":"documentfeedback-topic",
-    "sourceSubscription": "old-documentFeedback",
-    "target": "azcore",
-    "targetTopic": "sbt-documentservice-feedback"
+    "source": "source",
+    "sourceTopic":"topicName",
+    "sourceSubscription": "sourceSubscriptionName",
+    "target": "target",
+    "targetTopic": "targetSubscriptionName1"
   },
   {
-    "source": "xadp",
-    "sourceTopic":"documentfeedback-topic",
-    "sourceSubscription": "oldDocumentFeedback-withForwarding",
-    "target": "azcore",
-    "targetTopic": "sbt-documentservice-feedback"
+    "source": "source",
+    "sourceTopic":"topicName",
+    "sourceSubscription": "sourceSubscriptionName",
+    "target": "target",
+    "targetTopic": "targetSubscriptionName2"
   }
 ]
 
