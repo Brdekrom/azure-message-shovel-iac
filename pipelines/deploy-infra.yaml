@@ -26,18 +26,6 @@ stages:
     - checkout: self
 
     - task: AzureCLI@2
-      displayName: "Create/Update Resource Group"
-      inputs:
-        azureSubscription: '$(azureServiceConnection)'
-        scriptType: bash
-        scriptLocation: inlineScript
-        inlineScript: |
-          set -euo pipefail
-          az group create \
-            --name "$(resourceGroupName)" \
-            --location "$(location)"
-
-    - task: AzureCLI@2
       displayName: "Deploy Bicep (resource group scope)"
       inputs:
         azureSubscription: '$(azureServiceConnection)'
