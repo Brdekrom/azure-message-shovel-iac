@@ -11,7 +11,7 @@ var azcoreNamespaceName string = 'azcorebus'
 var queuePairs = loadJsonContent('queuepairs.json')
 var queueWorkflow = loadJsonContent('../workflows/queue-workflow.json')
 
-var subscriptionPairs = loadJsonContent('subscriptionpairs.json')
+var topicPairs = loadJsonContent('topicpairs.json')
 var topicWorkflow = loadJsonContent('../workflows/topic-workflow.json')
 
 var location = resourceGroup().location
@@ -92,7 +92,7 @@ resource queuereplicators 'Microsoft.Logic/workflows@2019-05-01' = [
 
 @batchSize(10)
 resource topicreplicators 'Microsoft.Logic/workflows@2019-05-01' = [
-  for (pair, i) in subscriptionPairs: {
+  for (pair, i) in topicPairs: {
     name: '${logicAppSiteName}-${pair.targetTopic}'
     location: location
     properties: {

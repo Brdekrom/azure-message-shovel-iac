@@ -10,18 +10,5 @@
     "sourceQueue": "sbq-old-queue-002",
     "target": "azcore",
     "targetQueue": "sbq-new-queue-002"
-  },
-
-  {
-    "source": "xadp",
-    "sourceQueue": "old-documentFeedback",
-    "target": "azcore",
-    "targetQueue": "test-documentFeedback"
-  },
-  {
-    "source": "xadp",
-    "sourceQueue": "oldDocumentFeedback-withForwarding",
-    "target": "azcore",
-    "targetQueue": "test-forward-documentFeedback"
   }
 ]
