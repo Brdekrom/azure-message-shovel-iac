@@ -5,6 +5,13 @@
     "sourceSubscription": "old-documentFeedback",
     "target": "azcore",
     "targetTopic": "sbt-documentservice-feedback"
+  },
+  {
+    "source": "xadp",
+    "sourceTopic":"documentfeedback-topic",
+    "sourceSubscription": "oldDocumentFeedback-withForwarding",
+    "target": "azcore",
+    "targetTopic": "sbt-documentservice-feedback"
   }
 ]
 
