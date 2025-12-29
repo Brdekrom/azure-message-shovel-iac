@@ -8,11 +8,11 @@ var azcoreRgName string = 'azcore'
 var azcoreNamespaceName string = 'azcorebus'
 
 
-var queuePairs = loadJsonContent('queuepairs.json')
-var queueWorkflow = loadJsonContent('../workflows/queue-workflow.json')
+var queuePairs = loadJsonContent('./pairs/queuepairs.json')
+var queueWorkflow = loadJsonContent('./workflows/queue-workflow.json')
 
-var topicPairs = loadJsonContent('topicpairs.json')
-var topicWorkflow = loadJsonContent('../workflows/topic-workflow.json')
+var topicPairs = loadJsonContent('./pairs/topicpairs.json')
+var topicWorkflow = loadJsonContent('./workflows/topic-workflow.json')
 
 var location = resourceGroup().location
 
