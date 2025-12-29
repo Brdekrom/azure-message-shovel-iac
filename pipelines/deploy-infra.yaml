@@ -41,5 +41,5 @@ stages:
             --name "deploy-$(Build.BuildId)" \
             --resource-group "$(resourceGroupName)" \
             --template-file "$(bicepFile)" \
-            --parameters "@$(bicepParamFile)" \
+            --parameters "$(bicepParamFile)" \
             --only-show-errors
