@@ -10,5 +10,12 @@
     "sourceQueue": "sbq-old-queue-002",
     "target": "azcore",
     "targetQueue": "sbq-new-queue-002"
+  },
+
+  {
+    "source": "xadp",
+    "sourceQueue": "documentfeedback-topic",
+    "target": "azcore",
+    "targetQueue": "sbt-documentservice-feedback"
   }
 ]
