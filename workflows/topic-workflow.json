@@ -12,7 +12,7 @@
             }
           },
           "method": "get",
-          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('SourceSubscription')))}\/subscriptions/@{encodeURIComponent('SourceTopic')}\/messages/head/peek",
+          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('SourceSubscription')))}\/subscriptions/@{encodeURIComponent(parameters('SourceTopic'))}\/messages/head/peek",
           "queries": {
             "queueType": "Main",
             "sessionId": "None"
@@ -51,7 +51,7 @@
             }
           },
           "method": "delete",
-          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('SourceSubscription')))}\/subscriptions/@{encodeURIComponent('SourceTopic')}/messages/complete",
+          "path": "/@{encodeURIComponent(encodeURIComponent(parameters('SourceSubscription')))}\/subscriptions/@{encodeURIComponent(parameters('SourceTopic'))}/messages/complete",
           "queries": {
             "lockToken": "@triggerBody()?['lockToken']",
             "queueType": "Main",
