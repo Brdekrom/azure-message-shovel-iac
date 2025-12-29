@@ -1,0 +1,57 @@
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  # Azure DevOps Service Connection naam (Project settings -> Service connections)
+  azureServiceConnection: 'infra-sc'
+
+  # Deployment basics
+  location: 'westeurope'
+  resourceGroupName: 'azcore'
+
+  # Repo paths
+  bicepFile: 'infra/main.bicep'
+  bicepParamFile: 'infra/params/deploy.bicepparam'
+
+stages:
+- stage: Deploy
+  displayName: Deploy Bicep
+  jobs:
+  - job: DeployInfra
+    displayName: Deploy infra to Azure
+    steps:
+    - checkout: self
+
+    - task: AzureCLI@2
+      displayName: "Create/Update Resource Group"
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          set -euo pipefail
+          az group create \
+            --name "$(resourceGroupName)" \
+            --location "$(location)"
+
+    - task: AzureCLI@2
+      displayName: "Deploy Bicep (resource group scope)"
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          set -euo pipefail
+
+          echo "Deploying: $(bicepFile)"
+          echo "Params:     $(bicepParamFile)"
+
+          az deployment group create \
+            --name "deploy-$(Build.BuildId)" \
+            --resource-group "$(resourceGroupName)" \
+            --template-file "$(bicepFile)" \
+            --parameters "@$(bicepParamFile)" \
+            --only-show-errors
