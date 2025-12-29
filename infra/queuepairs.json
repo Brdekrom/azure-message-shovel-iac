@@ -14,8 +14,14 @@
 
   {
     "source": "xadp",
-    "sourceQueue": "documentfeedback-topic",
+    "sourceQueue": "old-documentFeedback",
     "target": "azcore",
-    "targetQueue": "sbt-documentservice-feedback"
+    "targetQueue": "test-documentFeedback"
+  },
+  {
+    "source": "xadp",
+    "sourceQueue": "oldDocumentFeedback-withForwarding",
+    "target": "azcore",
+    "targetQueue": "test-forward-documentFeedback"
   }
 ]
