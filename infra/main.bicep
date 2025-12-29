@@ -93,7 +93,7 @@ resource queuereplicators 'Microsoft.Logic/workflows@2019-05-01' = [
 @batchSize(10)
 resource topicreplicators 'Microsoft.Logic/workflows@2019-05-01' = [
   for (pair, i) in topicPairs: {
-    name: '${logicAppSiteName}-${pair.targetTopic}'
+    name: '${logicAppSiteName}-${pair.sourceSubscription}-${pair.targetTopic}'
     location: location
     properties: {
       state: 'Enabled'
