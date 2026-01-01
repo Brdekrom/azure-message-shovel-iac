@@ -73,14 +73,14 @@
     "$connections": {
       "value": {
         "servicebus_source": {
-          "id": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/providers/Microsoft.Web/locations/westeurope/managedApis/servicebus",
-          "connectionId": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/resourceGroups/azcore/providers/Microsoft.Web/connections/servicebus-xadp",
-          "connectionName": "servicebus-xadp"
+          "id": "/subscriptions/<YOUR_SUBSCRIPTION_ID>/providers/Microsoft.Web/locations/westeurope/managedApis/servicebus",
+          "connectionId": "/subscriptions/<YOUR_SUBSCRIPTION_ID>/resourceGroups/<YOUR_RG_NAME>/providers/Microsoft.Web/connections/servicebus-<YOUR_SOURCE_RG_NAME>",
+          "connectionName": "servicebus-<YOUR_SOURCE_RG_NAME>"
         },
         "servicebus_target": {
-          "id": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/providers/Microsoft.Web/locations/westeurope/managedApis/servicebus",
-          "connectionId": "/subscriptions/9a71b543-c36f-4206-b14c-3215599ec0d6/resourceGroups/azcore/providers/Microsoft.Web/connections/servicebus-azcore",
-          "connectionName": "servicebus-azcore"
+          "id": "/subscriptions/<YOUR_SUBSCRIPTION_ID>/providers/Microsoft.Web/locations/westeurope/managedApis/servicebus",
+          "connectionId": "/subscriptions/<YOUR_SUBSCRIPTION_ID>/resourceGroups/<YOUR_RG_NAME>/providers/Microsoft.Web/connections/servicebus-<YOUR_TARGET_RG_NAME>",
+          "connectionName": "servicebus-<YOUR_RG_NAME>"
         }
       }
     }

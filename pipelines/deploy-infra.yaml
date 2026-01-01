@@ -9,11 +9,11 @@ variables:
   azureServiceConnection: '<YOUR_AZURE_SERVICE_CONNECTION_NAME>'
   subscriptionId: '<YOUR_AZURE_SUBSCRIPTION_ID>'
 
-  stackName: 'message-shovel-stack'
+  stackName: '<YOUR_STACK_NAME>'
 
   # Deployment basics
   location: 'westeurope'
-  resourceGroupName: 'azcore'
+  resourceGroupName: '<YOUR_RESOURCE_GROUP_NAME>'
 
   # Repo paths
   bicepFile: 'infra/main.bicep'
