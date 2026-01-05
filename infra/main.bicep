@@ -1,125 +1,91 @@
 param subscriptionIds object
 
-// SB namespaces + keys (zoals je al had)
-var logicAppSiteName string = 'ms'
-var xadpRgName string = 'xadp-o'
-var xadpNamespaceName string = 'apead-sbns'
-var azcoreRgName string = 'azcore'
-var azcoreNamespaceName string = 'azcorebus'
+param location string = resourceGroup().location
 
+// Naming
+var logicAppSiteName = 'ms' // jouw bestaande
+var planName = '${logicAppSiteName}-la-plan'
+var storageName = toLower(replace('${logicAppSiteName}lastg${uniqueString(resourceGroup().id)}', '-', ''))
 
-var queuePairs = loadJsonContent('./pairs/queuepairs.json')
-var queueWorkflow = loadJsonContent('./workflows/queue-workflow.json')
+// SB namespaces (zoals je al had)
+var xadpRgName = 'xadp-o'
+var xadpNamespaceName = 'apead-sbns'
 
-var topicPairs = loadJsonContent('./pairs/topicpairs.json')
-var topicWorkflow = loadJsonContent('./workflows/topic-workflow.json')
-
-var location = resourceGroup().location
+var azcoreRgName = 'azcore'
+var azcoreNamespaceName = 'azcorebus'
 
 // existing namespaces
 resource xadpSb 'Microsoft.ServiceBus/namespaces@2024-01-01' existing = {
   scope: resourceGroup(subscriptionIds.xadp, xadpRgName)
   name: xadpNamespaceName
 }
+
 resource azcoreSb 'Microsoft.ServiceBus/namespaces@2024-01-01' existing = {
   scope: resourceGroup(subscriptionIds.azcore, azcoreRgName)
   name: azcoreNamespaceName
 }
+
 var xadpKeys = listKeys('${xadpSb.id}/AuthorizationRules/RootManageSharedAccessKey', '2024-01-01')
 var azcoreKeys = listKeys('${azcoreSb.id}/AuthorizationRules/RootManageSharedAccessKey', '2024-01-01')
 
-resource sbConnXadp 'Microsoft.Web/connections@2016-06-01' = {
-  name: 'servicebus-xadp'
+// Storage voor Logic Apps Standard (required)
+resource stg 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  name: storageName
   location: location
+  sku: { name: 'Standard_LRS' }
+  kind: 'StorageV2'
   properties: {
-    displayName: 'sb-xadp'
-    api: {
-      id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
-    }
-    parameterValues: {
-      connectionString: xadpKeys.primaryConnectionString
+    minimumTlsVersion: 'TLS1_2'
+    allowBlobPublicAccess: false
+  }
+}
+
+var stgKey = stg.listKeys().keys[0].value
+var stgConn = 'DefaultEndpointsProtocol=https;AccountName=${stg.name};AccountKey=${stgKey};EndpointSuffix=${environment().suffixes.storage}'
+
+// Workflow Standard plan (WS1)
+resource plan 'Microsoft.Web/serverfarms@2023-12-01' = {
+  name: planName
+  location: location
+  sku: {
+    name: 'WS1'
+    tier: 'WorkflowStandard'
+  }
+  kind: 'workflowStandard'
+}
+
+// 1 Logic App Standard host (workflowapp)
+resource logicApp 'Microsoft.Web/sites@2023-12-01' = {
+  name: logicAppSiteName
+  location: location
+  kind: 'workflowapp'
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    serverFarmId: plan.id
+    httpsOnly: true
+    siteConfig: {
+      appSettings: [
+        // required
+        { name: 'AzureWebJobsStorage', value: stgConn }
+        { name: 'FUNCTIONS_EXTENSION_VERSION', value: '~4' }
+        { name: 'FUNCTIONS_WORKER_RUNTIME', value: 'node' }  // keep as-is for Logic Apps runtime
+        { name: 'WORKFLOWS_EXTENSION_VERSION', value: '~1' }
+
+        // deploy model (zip)
+        { name: 'WEBSITE_RUN_FROM_PACKAGE', value: '1' }
+        // Jouw “shovel” config: connection strings naar beide namespaces
+        // (workflows gebruiken deze via parameters/appsettings)
+        { name: 'ServiceBus__Source__ConnectionString', value: xadpKeys.primaryConnectionString }
+        { name: 'ServiceBus__Target__ConnectionString', value: azcoreKeys.primaryConnectionString }
+
+        // Optioneel: globale tuning
+        { name: 'Workflows__BatchSize', value: '10' }
+      ]
     }
   }
 }
 
-resource sbConnAzcore 'Microsoft.Web/connections@2016-06-01' = {
-  name: 'servicebus-azcore'
-  location: location
-  properties: {
-    displayName: 'sb-azcore'
-    api: {
-      id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
-    }
-    parameterValues: {
-      connectionString: azcoreKeys.primaryConnectionString
-    }
-  }
-}
-
-// Voor elke queuePair maken we 1 workflow (consumption) die messages van A -> B kopieert
-// Verwacht 'queuepairs.json' items zoals: [{ "source": "queue-a", "target": "queue-b" }, ...]
-@batchSize(10)
-resource queuereplicators 'Microsoft.Logic/workflows@2019-05-01' = [
-  for (pair, i) in queuePairs: {
-    name: '${logicAppSiteName}-${pair.targetQueue}'
-    location: location
-    properties: {
-      state: 'Enabled'
-      // Workflow-definitie (Consumption) – geen preview, gebruikt Service Bus managed connector
-      definition: queueWorkflow.definition
-      // Koppelt de twee API-connections aan de workflow
-      parameters: {
-        '$connections': {
-          value: {
-            servicebus_source: {
-              connectionId: sbConnXadp.id
-              connectionName: sbConnXadp.name
-              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
-            }
-            servicebus_target: {
-              connectionId: sbConnAzcore.id
-              connectionName: sbConnAzcore.name
-              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
-            }
-          }
-        }
-        SourceQueue: { value: pair.sourceQueue }
-        TargetQueue: { value: pair.targetQueue }
-      }
-    }
-  }
-]
-
-@batchSize(10)
-resource topicreplicators 'Microsoft.Logic/workflows@2019-05-01' = [
-  for (pair, i) in topicPairs: {
-    name: '${logicAppSiteName}-${pair.sourceSubscription}-${pair.targetTopic}'
-    location: location
-    properties: {
-      state: 'Enabled'
-      // Workflow-definitie (Consumption) – geen preview, gebruikt Service Bus managed connector
-      definition: topicWorkflow.definition
-      // Koppelt de twee API-connections aan de workflow
-      parameters: {
-        '$connections': {
-          value: {
-            servicebus_source: {
-              connectionId: sbConnXadp.id
-              connectionName: sbConnXadp.name
-              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
-            }
-            servicebus_target: {
-              connectionId: sbConnAzcore.id
-              connectionName: sbConnAzcore.name
-              id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
-            }
-          }
-        }
-        SourceTopic: { value: pair.sourceTopic}
-        SourceSubscription: { value: pair.sourceSubscription }
-        TargetTopic: { value: pair.targetTopic }
-      }
-    }
-  }
-]
-
+output logicAppName string = logicApp.name
+output logicAppHostName string = logicApp.properties.defaultHostName
